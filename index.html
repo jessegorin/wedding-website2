@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rachael &amp; Jesse — Venue, Hotel &amp; San Diego Local Guide</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --navy-deep: #071226;
+      --navy-mid: #0d1f3d;
+      --navy-card: rgba(13, 30, 58, 0.88);
+      --gold: #d4af37;
+      --gold-light: #f3dc8b;
+      --gold-dim: rgba(212, 175, 55, 0.35);
+      --aqua: #00b8c4;
+      --aqua-hover: #0095a0;
+      --text-main: #f5f7fa;
+      --text-muted: #b8c6db;
+      --border-gold: rgba(212, 175, 55, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top center, #132b54 0%, var(--navy-mid) 42%, var(--navy-deep) 100%);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient gold sparkles */
+    .sparkles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(2px 2px at 14% 18%, rgba(243, 220, 139, 0.45), transparent),
+        radial-gradient(1.5px 1.5px at 82% 24%, rgba(212, 175, 55, 0.5), transparent),
+        radial-gradient(2px 2px at 28% 68%, rgba(243, 220, 139, 0.35), transparent),
+        radial-gradient(1.5px 1.5px at 74% 82%, rgba(212, 175, 55, 0.4), transparent),
+        radial-gradient(2px 2px at 52% 38%, rgba(243, 220, 139, 0.3), transparent);
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Top Nav */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-gold);
+      background: rgba(7, 18, 38, 0.65);
+      color: var(--gold-light);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .back-link:hover {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.14);
+      transform: translateY(-1px);
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.85rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      background: linear-gradient(120deg, #ffffff 15%, var(--gold-light) 50%, #ffffff 85%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .date-pill {
+      display: inline-block;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      letter-spacing: 0.04em;
+      margin-bottom: 14px;
+    }
+
+    .shimmer-bar {
+      position: relative;
+      overflow: hidden;
+      width: 180px;
+      height: 3px;
+      margin: 0 auto 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.25), var(--gold), rgba(212, 175, 55, 0.25));
+    }
+
+    .shimmer-bar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -60%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 252, 230, 0.95), transparent);
+      animation: sweep 2.8s infinite ease-in-out;
+    }
+
+    @keyframes sweep {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(360%); }
+    }
+
+    .subtitle {
+      max-width: 720px;
+      margin: 0 auto;
+      color: var(--text-muted);
+      font-size: 1.02rem;
+    }
+
+    /* Gold-shimmer card base */
+    .card {
+      position: relative;
+      background: var(--navy-card);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 14px 34px rgba(2, 8, 20, 0.55);
+      backdrop-filter: blur(8px);
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold-light), var(--gold), transparent);
+    }
+
+    /* Venue & Hotel Spotlight */
+    .venue-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 22px;
+      margin-bottom: 32px;
+    }
+
+    @media (max-width: 860px) {
+      .venue-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(212, 175, 55, 0.16);
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+      margin-bottom: 12px;
+    }
+
+    .card h2 {
+      font-size: 1.45rem;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .address-line {
+      color: var(--gold-light);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+
+    .discount-callout {
+      background: rgba(7, 18, 38, 0.65);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .discount-callout h3 {
+      font-size: 1.02rem;
+      color: var(--gold-light);
+      margin-bottom: 8px;
+    }
+
+    .discount-list {
+      list-style: none;
+      font-size: 0.92rem;
+      color: var(--text-main);
+    }
+
+    .discount-list li {
+      margin-bottom: 6px;
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .discount-list li::before {
+      content: "•";
+      color: var(--gold);
+      position: absolute;
+      left: 0;
+      font-weight: bold;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .btn-aqua {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px 20px;
+      border-radius: 10px;
+      background: var(--aqua);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.94rem;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+      box-shadow: 0 4px 14px rgba(0, 184, 196, 0.3);
+    }
+
+    .btn-aqua:hover {
+      background: var(--aqua-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px 18px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--gold-light);
+      font-weight: 600;
+      font-size: 0.92rem;
+      text-decoration: none;
+      border: 1px solid var(--border-gold);
+      transition: all 0.2s ease;
+    }
+
+    .btn-outline:hover {
+      background: rgba(212, 175, 55, 0.15);
+      border-color: var(--gold);
+    }
+
+    .info-item {
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .info-item:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .info-item h4 {
+      font-size: 0.96rem;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .info-item p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* Section Heading */
+    .section-header {
+      text-align: center;
+      margin: 42px 0 22px;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.5rem, 3vw, 2.05rem);
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+      max-width: 660px;
+      margin: 0 auto;
+      font-size: 0.96rem;
+    }
+
+    /* Map Controls & Switcher */
+    .map-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .filter-group, .style-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .style-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-light);
+      margin-right: 4px;
+    }
+
+    .pill-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-gold);
+      background: rgba(7, 18, 38, 0.75);
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--gold);
+      color: #ffffff;
+    }
+
+    .pill-btn.active {
+      background: var(--aqua);
+      border-color: var(--aqua);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 184, 196, 0.35);
+    }
+
+    .style-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-gold);
+      background: rgba(7, 18, 38, 0.75);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .style-btn:hover {
+      border-color: var(--gold);
+      color: #ffffff;
+    }
+
+    .style-btn.active {
+      background: rgba(212, 175, 55, 0.22);
+      border-color: var(--gold);
+      color: var(--gold-light);
+    }
+
+    .map-shell {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 16px 38px rgba(2, 8, 20, 0.65);
+      margin-bottom: 26px;
+    }
+
+    #san-diego-map {
+      width: 100%;
+      height: 460px;
+      background: #0b1930;
+    }
+
+    /* Custom Leaflet Popup Styling */
+    .leaflet-popup-content-wrapper {
+      background: #0d1f3d;
+      color: #f5f7fa;
+      border: 1px solid #d4af37;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .leaflet-popup-tip {
+      background: #0d1f3d;
+      border: 1px solid #d4af37;
+    }
+
+    .popup-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #f3dc8b;
+      margin-bottom: 4px;
+    }
+
+    .popup-cat {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #00b8c4;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .popup-desc {
+      font-size: 0.86rem;
+      color: #d7e0ee;
+      margin-bottom: 8px;
+    }
+
+    .popup-link {
+      display: inline-block;
+      color: #00b8c4;
+      font-weight: 700;
+      font-size: 0.84rem;
+      text-decoration: none;
+    }
+
+    .popup-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Local Spots Cards */
+    .spots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .spot-card {
+      background: var(--navy-card);
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .spot-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold);
+    }
+
+    .spot-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      margin-bottom: 6px;
+    }
+
+    .spot-card h3 {
+      font-size: 1.15rem;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .spot-dist {
+      font-size: 0.82rem;
+      color: var(--aqua);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .spot-card p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .spot-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .btn-sm {
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: all 0.18s ease;
+    }
+
+    .btn-sm-aqua {
+      background: var(--aqua);
+      color: #ffffff;
+    }
+
+    .btn-sm-aqua:hover {
+      background: var(--aqua-hover);
+    }
+
+    .btn-sm-gold {
+      background: rgba(212, 175, 55, 0.14);
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+    }
+
+    .btn-sm-gold:hover {
+      background: rgba(212, 175, 55, 0.26);
+    }
+
+    footer {
+      margin-top: 52px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      border-top: 1px solid rgba(212, 175, 55, 0.22);
+      padding-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="sparkles"></div>
+
+  <div class="wrapper">
+    <nav class="top-bar">
+      <a class="back-link" href="https://jesseandrach2027.com">← Back to Wedding Website</a>
+      <a class="back-link" href="https://registry.jesseandrach2027.com">Honeymoon &amp; Charity Registry →</a>
+    </nav>
+
+    <header>
+      <span class="eyebrow">Rachael &amp; Jesse • Venue, Hotel &amp; Local Guide</span>
+      <h1>Shelter Island &amp; Point Loma, San Diego</h1>
+      <div class="date-pill">Saturday, October 16, 2027</div>
+      <div class="shimmer-bar"></div>
+      <p class="subtitle">
+        Everything you need for our wedding weekend at Humphreys Half Moon Inn—including our courtesy room block discount, airport &amp; onsite parking tips, and favorite neighborhood spots around the bay.
+      </p>
+    </header>
+
+    <!-- Venue & Hotel Spotlight + Travel Logistics -->
+    <section class="venue-grid">
+      <div class="card">
+        <span class="badge">Ceremony, Reception &amp; Hotel Block</span>
+        <h2>Humphreys Half Moon Inn</h2>
+        <div class="address-line">2303 Shelter Island Drive, San Diego, CA 92106 • (619) 224-3411</div>
+
+        <div class="discount-callout">
+          <h3>Mammen / Gorin Wedding Courtesy Discount</h3>
+          <ul class="discount-list">
+            <li><strong>15% off</strong> "Best Flexible Rate" on <strong>Friday &amp; Saturday</strong> nights.</li>
+            <li><strong>25% off</strong> "Best Flexible Rate" on <strong>Sunday – Thursday</strong> nights (valid 2 days prior and 2 days post-wedding, subject to availability).</li>
+            <li>Applies to <strong>View Rooms &amp; Suites</strong> until the hotel reaches 85% occupancy (minimum stay may apply).</li>
+            <li><em>Note:</em> This courtesy discount is <strong>not available</strong> through the general hotel website—book via our direct group link below or call Reservations at <strong>(800) 542-7400</strong> and mention the <strong>Mammen/Gorin Wedding</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="btn-row">
+          <a class="btn-aqua" href="https://tinyurl.com/yncr2z8m" target="_blank" rel="noopener">
+            Book Room Block Discount
+          </a>
+          <a class="btn-outline" href="https://www.google.com/maps/search/?api=1&query=Humphreys+Half+Moon+Inn+2303+Shelter+Island+Dr+San+Diego+CA+92106" target="_blank" rel="noopener">
+            Open in Google Maps
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="badge">Travel, Airport &amp; Stay Details</span>
+        <h2>Getting Here &amp; Resort Info</h2>
+
+        <div class="info-item">
+          <h4>✈️ San Diego International Airport (SAN)</h4>
+          <p>Located just <strong>3.5 miles (8–12 minutes)</strong> from Humphreys Half Moon Inn via N Harbor Drive &amp; Scott Street—an easy Uber, Lyft, or short rental car drive.</p>
+        </div>
+
+        <div class="info-item">
+          <h4>🚗 Onsite Parking</h4>
+          <p><strong>Parking is available directly onsite</strong> at Humphreys Half Moon Inn. Overnight guest parking is <strong>$25 per vehicle, per day</strong> (subject to change).</p>
+        </div>
+
+        <div class="info-item">
+          <h4>🕒 Check-In, Check-Out &amp; Policies</h4>
+          <p>Check-in is at <strong>4:00 PM</strong> and check-out is at <strong>11:00 AM</strong>. Reservations include a <strong>48-hour cancellation policy</strong> and a <strong>$20/day Humphreys Pass fee</strong> (includes high-speed Wi-Fi plus dining, entertainment, and activity discounts).</p>
+        </div>
+
+        <div class="info-item">
+          <h4>🌤️ October Weather Tip</h4>
+          <p>Mid-October in San Diego typically brings sunny <strong>70°F–75°F</strong> afternoons and cool <strong>60°F</strong> bay breezes after sunset—bring a light wrap or jacket for evening waterfront strolls.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Map Section -->
+    <div class="section-header">
+      <h2>Explore Shelter Island &amp; Point Loma</h2>
+      <p>Filter by category, click any gold or aqua pin for insider tips, or switch map styles below.</p>
+    </div>
+
+    <div class="map-toolbar">
+      <div class="filter-group" id="category-filters">
+        <button class="pill-btn active" data-filter="all">All Spots</button>
+        <button class="pill-btn" data-filter="venue">Venue &amp; Hotel</button>
+        <button class="pill-btn" data-filter="seafood">Seafood &amp; Tacos</button>
+        <button class="pill-btn" data-filter="coffee">Coffee &amp; Market</button>
+        <button class="pill-btn" data-filter="drinks">Drinks &amp; Views</button>
+      </div>
+
+      <div class="style-group" id="style-switcher">
+        <span class="style-label">Map Style:</span>
+        <button class="style-btn active" data-style="voyager">Voyager</button>
+        <button class="style-btn" data-style="dark_all">Dark Matter</button>
+        <button class="style-btn" data-style="light_all">Positron</button>
+      </div>
+    </div>
+
+    <div class="map-shell">
+      <div id="san-diego-map"></div>
+    </div>
+
+    <!-- Directory Grid -->
+    <div class="spots-grid" id="spots-grid"></div>
+
+    <footer>
+      Rachael &amp; Jesse • Saturday, October 16, 2027 • Humphreys Half Moon Inn, Shelter Island, San Diego
+    </footer>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    const CARTO_API_KEY = "cb1_5lae_1_3d080bf4fa1ab7161fa80dae";
+
+    const locations = [
+      {
+        id: "humphreys",
+        name: "Humphreys Half Moon Inn",
+        category: "venue",
+        categoryLabel: "Wedding Venue & Hotel",
+        distance: "0.0 mi • Wedding HQ",
+        lat: 32.7145,
+        lng: -117.2266,
+        desc: "Our ceremony, reception, and hotel room block overlooking the Shelter Island Marina and San Diego Bay.",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Humphreys+Half+Moon+Inn+2303+Shelter+Island+Dr+San+Diego+CA+92106"
+      },
+      {
+        id: "mitchs",
+        name: "Mitch's Seafood",
+        category: "seafood",
+        categoryLabel: "Local Seafood Favorite",
+        distance: "0.9 mi • 3 min drive",
+        lat: 32.7204,
+        lng: -117.2314,
+        desc: "Beloved Point Loma fishing dock spot serving fresh local catch tacos, crab cakes, and cold local drafts right over the sportfishing boats.",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Mitchs+Seafood+1403+Scott+St+San+Diego+CA+92106"
+      },
+      {
+        id: "laperla",
+        name: "La Perla #3",
+        category: "seafood",
+        categoryLabel: "Neighborhood Taco Shop",
+        distance: "1.1 mi • 4 min drive",
+        lat: 32.7235,
+        lng: -117.2301,
+        desc: "Classic no-frills Point Loma taco shop famous among locals for its Oaxacan-style burritos, rolled tacos, and house salsas.",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=La+Perla+3+745+Emerald+St+Point+Loma+San+Diego+CA"
+      },
+      {
+        id: "portside",
+        name: "Portside Coffee & Gelato",
+        category: "coffee",
+        categoryLabel: "Morning Coffee & Gelato",
+        distance: "0.8 mi • 3 min drive",
+        lat: 32.7196,
+        lng: -117.2321,
+        desc: "Waterfront espresso bar and artisan gelato shop along the harbor walkway—ideal for an iced latte before strolling the marina.",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Portside+Coffee+%26+Gelato+1360+N+Harbor+Dr+San+Diego+CA"
+      },
+      {
+        id: "liberty",
+        name: "Liberty Public Market",
+        category: "coffee",
+        categoryLabel: "Food Hall & Artisans",
+        distance: "2.3 mi • 7 min drive",
+        lat: 32.7410,
+        lng: -117.2116,
+        desc: "Historic Liberty Station food hall packed with local roasters, empanadas, lobster rolls, craft beer, and shaded garden patios.",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Liberty+Public+Market+2820+Historic+Decatur+Rd+San+Diego+CA"
+      },
+      {
+        id: "eppig",
+        name: "Eppig Brewing Waterfront Biergarten",
+        category: "drinks",
+        categoryLabel: "Waterfront Brewery",
+        distance: "1.0 mi • 4 min drive",
+        lat: 32.7218,
+        lng: -117.2305,
+        desc: "Tucked right on the Point Loma marina with crisp German-style lagers, IPAs, and front-row harbor views.",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Eppig+Brewing+Waterfront+Biergarten+2817+Dickens+St+San+Diego+CA"
+      },
+      {
+        id: "balihai",
+        name: "Bali Hai Restaurant",
+        category: "drinks",
+        categoryLabel: "Iconic Tiki & Skyline Views",
+        distance: "0.7 mi • 12 min walk",
+        lat: 32.7219,
+        lng: -117.2202,
+        desc: "Mid-century Shelter Island landmark at the tip of the island—stop in for a famous Mai Tai and panoramic views of the downtown skyline.",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Bali+Hai+Restaurant+2230+Shelter+Island+Dr+San+Diego+CA"
+      },
+      {
+        id: "sunsetcliffs",
+        name: "Sunset Cliffs Natural Park",
+        category: "drinks",
+        categoryLabel: "Coastal Bluffs & Sunset",
+        distance: "2.8 mi • 9 min drive",
+        lat: 32.7192,
+        lng: -117.2581,
+        desc: "Dramatic sandstone ocean bluffs just over the hill in Point Loma—the best spot in town to watch the sun drop into the Pacific.",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Sunset+Cliffs+Natural+Park+San+Diego+CA"
+      }
+    ];
+
+    // Initialize Map centered near Shelter Island & Point Loma
+    const map = L.map("san-diego-map", {
+      center: [32.722, -117.230],
+      zoom: 14,
+      scrollWheelZoom: false
+    });
+
+    function createCartoLayer(styleName) {
+      return L.tileLayer(
+        `https://basemaps.cartocdn.com/rastertiles/${styleName}/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,
+        {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+          subdomains: "abcd",
+          maxZoom: 20
+        }
+      );
+    }
+
+    // Default to Voyager per user preference
+    let currentTileLayer = createCartoLayer("voyager").addTo(map);
+
+    // Style Switcher Logic
+    document.querySelectorAll("#style-switcher .style-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#style-switcher .style-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const selectedStyle = btn.getAttribute("data-style");
+        map.removeLayer(currentTileLayer);
+        currentTileLayer = createCartoLayer(selectedStyle).addTo(map);
+      });
+    });
+
+    // Custom Marker Icons
+    function makePinIcon(isVenue) {
+      const fill = isVenue ? "#d4af37" : "#00b8c4";
+      const ring = isVenue ? "#071226" : "#071226";
+      const size = isVenue ? 34 : 28;
+      return L.divIcon({
+        className: "custom-pin",
+        html: `
+          <div style="
+            width:${size}px;
+            height:${size}px;
+            border-radius:50%;
+            background:${fill};
+            border:3px solid ${ring};
+            box-shadow:0 3px 10px rgba(0,0,0,0.45);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#071226;
+            font-weight:800;
+            font-size:${isVenue ? "15px" : "12px"};
+          ">${isVenue ? "★" : "•"}</div>
+        `,
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+        popupAnchor: [0, -size / 2]
+      });
+    }
+
+    const markersById = {};
+    const markerGroup = L.layerGroup().addTo(map);
+
+    function renderMarkersAndCards(filter = "all") {
+      markerGroup.clearLayers();
+      const grid = document.getElementById("spots-grid");
+      grid.innerHTML = "";
+
+      const filtered = filter === "all"
+        ? locations
+        : locations.filter((loc) => loc.category === filter);
+
+      filtered.forEach((loc) => {
+        const marker = L.marker([loc.lat, loc.lng], {
+          icon: makePinIcon(loc.category === "venue")
+        });
+
+        marker.bindPopup(`
+          <div class="popup-cat">${loc.categoryLabel}</div>
+          <div class="popup-title">${loc.name}</div>
+          <div class="popup-desc">${loc.desc}</div>
+          <a class="popup-link" href="${loc.mapsUrl}" target="_blank" rel="noopener">Get Directions →</a>
+        `);
+
+        marker.addTo(markerGroup);
+        markersById[loc.id] = marker;
+
+        const card = document.createElement("article");
+        card.className = "spot-card";
+        card.innerHTML = `
+          <div>
+            <div class="spot-tag">${loc.categoryLabel}</div>
+            <h3>${loc.name}</h3>
+            <div class="spot-dist">${loc.distance}</div>
+            <p>${loc.desc}</p>
+          </div>
+          <div class="spot-actions">
+            <button class="btn-sm btn-sm-gold" type="button" data-zoom="${loc.id}">Show on Map</button>
+            <a class="btn-sm btn-sm-aqua" href="${loc.mapsUrl}" target="_blank" rel="noopener">Directions</a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.querySelectorAll("[data-zoom]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-zoom");
+          const target = locations.find((l) => l.id === id);
+          if (target && markersById[id]) {
+            document.getElementById("san-diego-map").scrollIntoView({ behavior: "smooth", block: "center" });
+            map.setView([target.lat, target.lng], 16, { animate: true });
+            markersById[id].openPopup();
+          }
+        });
+      });
+    }
+
+    // Category Filter Buttons
+    document.querySelectorAll("#category-filters .pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#category-filters .pill-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderMarkersAndCards(btn.getAttribute("data-filter"));
+      });
+    });
+
+    renderMarkersAndCards("all");
+  </script>
+</body>
+</html>
