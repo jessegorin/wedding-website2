@@ -498,6 +498,44 @@
       border-color: rgba(0, 184, 196, 0.45);
     }
 
+    .place-card {
+      position: relative;
+    }
+
+    .place-card.is-pick,
+    .place-card.is-local {
+      padding-top: 40px;
+    }
+
+    .place-card.is-pick {
+      border-color: rgba(0, 184, 196, 0.4);
+    }
+
+    .pick-tab {
+      position: absolute;
+      top: 0;
+      right: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #05131a;
+      background: var(--aqua);
+      padding: 5px 11px 6px;
+      border-radius: 0 0 9px 9px;
+      box-shadow: 0 4px 12px rgba(0, 184, 196, 0.3);
+      white-space: nowrap;
+    }
+
+    .pick-tab.local-tab {
+      color: #071226;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-mid));
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.28);
+    }
+
     .place-card h3 {
       font-size: 1.12rem;
       color: #ffffff;
@@ -607,6 +645,9 @@
       .place-card:hover:not(.highlighted) {
         border-color: rgba(212, 175, 55, 0.28);
         box-shadow: none;
+      }
+      .place-card.is-pick:hover:not(.highlighted) {
+        border-color: rgba(0, 184, 196, 0.4);
       }
     }
 
@@ -772,6 +813,15 @@
 
       .place-card {
         padding: 18px 16px;
+      }
+
+      .place-card.is-pick,
+      .place-card.is-local {
+        padding-top: 38px;
+      }
+
+      .pick-tab {
+        right: 14px;
       }
 
       .place-badge {
@@ -978,7 +1028,7 @@
         id: "la-perla-3",
         name: "La Perla #3",
         category: "food",
-        badge: "Rach & Jesse Pick • Food",
+        badge: "Rach & Jesse Pick • Food & Drinks",
         couplePick: true,
         neighborhood: "Point Loma • 745 Emerald St / Rosecrans Area",
         lat: 32.7351,
@@ -992,7 +1042,7 @@
         id: "tom-hams",
         name: "Tom Ham's Lighthouse",
         category: "food",
-        badge: "Rach & Jesse Pick • Food",
+        badge: "Rach & Jesse Pick • Food & Drinks",
         couplePick: true,
         neighborhood: "Harbor Island • 2150 Harbor Island Dr",
         lat: 32.7244,
@@ -1006,7 +1056,7 @@
         id: "ob-noodle",
         name: "OB Noodle House & Sake Bar",
         category: "food",
-        badge: "Rach & Jesse Pick • Food",
+        badge: "Rach & Jesse Pick • Food & Drinks",
         couplePick: true,
         neighborhood: "Ocean Beach • 2218 Cable St",
         lat: 32.7495,
@@ -1020,7 +1070,7 @@
         id: "hodads",
         name: "Hodad's Ocean Beach",
         category: "food",
-        badge: "Rach & Jesse Pick • Food",
+        badge: "Rach & Jesse Pick • Food & Drinks",
         couplePick: true,
         neighborhood: "Ocean Beach • 5010 Newport Ave",
         lat: 32.7469,
@@ -1034,7 +1084,7 @@
         id: "earlybird",
         name: "Earlybird Breakfast Burritos",
         category: "food",
-        badge: "Rach & Jesse Pick • Food",
+        badge: "Rach & Jesse Pick • Food & Drinks",
         couplePick: true,
         neighborhood: "Pacific Beach • 4505 Mission Blvd",
         lat: 32.7966,
@@ -1048,7 +1098,7 @@
         id: "tacos-el-gordo",
         name: "Tacos El Gordo",
         category: "food",
-        badge: "Rach & Jesse Pick • Food",
+        badge: "Rach & Jesse Pick • Food & Drinks",
         couplePick: true,
         neighborhood: "Gaslamp Quarter • 511 F St",
         lat: 32.7136,
@@ -1062,7 +1112,7 @@
         id: "prince-street",
         name: "Prince Street Pizza",
         category: "food",
-        badge: "Rach & Jesse Pick • Food",
+        badge: "Rach & Jesse Pick • Food & Drinks",
         couplePick: true,
         neighborhood: "Gaslamp Quarter • 415 Market St",
         lat: 32.7115,
@@ -1076,7 +1126,7 @@
         id: "in-n-out",
         name: "In-N-Out Burger",
         category: "food",
-        badge: "Rach & Jesse Pick • Food",
+        badge: "Rach & Jesse Pick • Food & Drinks",
         couplePick: true,
         neighborhood: "Midway / Point Loma • 3102 Sports Arena Blvd",
         lat: 32.7534,
@@ -1090,7 +1140,7 @@
         id: "mitchs",
         name: "Mitch's Seafood",
         category: "food",
-        badge: "Local Favorite • Food",
+        badge: "Local Favorite • Food & Drinks",
         couplePick: false,
         neighborhood: "Point Loma • 1403 Scott St",
         lat: 32.7219,
@@ -1342,14 +1392,23 @@
       });
 
       visiblePlaces.forEach((place) => {
+        const TABS = [
+          { prefix: "Rach & Jesse Pick • ", cardClass: "is-pick", tabClass: "", icon: "♥", label: "Rach &amp; Jesse Pick" },
+          { prefix: "Local Favorite • ", cardClass: "is-local", tabClass: "local-tab", icon: "★", label: "Local Favorite" }
+        ];
+        const tab = TABS.find((t) => place.badge.startsWith(t.prefix));
+        const badgeText = tab ? place.badge.slice(tab.prefix.length) : place.badge;
+        const badgeClass = place.couplePick && !tab ? "couple-pick" : "";
+
         const card = document.createElement("article");
-        card.className = "place-card";
+        card.className = "place-card" + (tab ? " " + tab.cardClass : "");
         card.dataset.id = place.id;
         card.innerHTML = `
+          ${tab ? `<span class="pick-tab ${tab.tabClass}"><span aria-hidden="true">${tab.icon}</span> ${tab.label}</span>` : ""}
           <div>
             <div class="place-top">
               <h3>${place.name}</h3>
-              <span class="place-badge ${place.couplePick ? "couple-pick" : ""}">${place.badge}</span>
+              <span class="place-badge ${badgeClass}">${badgeText}</span>
             </div>
             <div class="place-meta">${place.neighborhood}</div>
             <p class="place-desc">${place.description}</p>
